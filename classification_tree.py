@@ -11,10 +11,12 @@ import joblib
 import nltk
 from nltk.corpus import stopwords
 from sklearn.pipeline import Pipeline
+from sklearn.base import clone
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.feature_selection import SelectKBest, chi2
 from sklearn.metrics import f1_score, precision_score, accuracy_score, recall_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, RandomizedSearchCV
 from sklearn.tree import DecisionTreeClassifier
 nltk.download('stopwords')
 nltk.download('punkt')
@@ -65,7 +67,7 @@ ct_pipeline.fit(X_train, y_train)
 # In[7]:
 
 
-param_grid_ct = {
+param_rand_ct = {
     "ct__criterion": ['gini', 'entropy', 'log_loss'],
     'ct__splitter': ['best'],
     'ct__max_depth': [5, 10, 15, 20],
@@ -73,25 +75,28 @@ param_grid_ct = {
     'ct__ccp_alpha': [0.0, 0.0005, 0.001, 0.002, 0.003, 0.005, 0.0075, 0.01, 0.02],
     'ct__min_samples_leaf': [1,2,4,8],
     'ct__max_features': [None],
+    'vectorizer__min_df': [ 1,2,5],
     'vectorizer__stop_words': [None, STOPWORDS],
 }
 
-grid_ct = GridSearchCV(
+rand_ct = RandomizedSearchCV(
     ct_pipeline,
-    param_grid_ct,
+    param_rand_ct,
+    n_iter = 60,
     cv=cv,
     scoring='accuracy',
-    n_jobs=-1
+    n_jobs=-1,
+    random_state = 42
 )
 
-grid_ct.fit(X_train, y_train)
+rand_ct.fit(X_train, y_train)
 
 
 # In[8]:
 
 
-print(grid_ct.best_params_)
-best_ct = grid_ct.best_estimator_
+print(rand_ct.best_params_)
+best_ct = rand_ct.best_estimator_
 
 
 # In[9]:
@@ -132,6 +137,21 @@ for n, v in zip(names[top], imp[top]):
 
 # In[11]:
 
+res = pd.DataFrame(rand_ct.cv_results_)
+res["stopwords"] = res["param_vectorizer__stop_words"].apply(
+    lambda s: "kept" if s is None else "removed")
+# print(res.groupby("stopwords")["mean_test_score"].max())
+for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
+    m = clone(best_ct).set_params(vectorizer__stop_words=sw)
+    s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
+    print(label, s.mean().round(4), s.std().round(4), s.round(4))
+
+print(rand_ct.best_params_)
+res.to_csv("models/cf.csv", index=False)
+
+
+for n, v in zip(names[top], imp[top]):
+    print(f"{n}: {v:.4f}", "(stopword)" if n in STOPWORDS else "")
 
 joblib.dump(best_ct, 'models/ct.joblib')
 

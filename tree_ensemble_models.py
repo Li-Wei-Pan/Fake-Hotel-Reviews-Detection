@@ -9,11 +9,14 @@ import pandas as pd
 import sklearn
 import joblib
 from sklearn.pipeline import Pipeline
+from nltk.corpus import stopwords
+from sklearn.base import clone
+
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.feature_selection import SelectKBest, chi2
 from sklearn.metrics import f1_score, precision_score, accuracy_score, recall_score
 from sklearn.model_selection import cross_val_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, RandomizedSearchCV
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 
 
@@ -23,7 +26,7 @@ from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 # load data
 train_df = pd.read_csv('train.csv')
 test_df = pd.read_csv('test.csv')
-
+STOPWORDS = list(stopwords.words("english"))
 
 # In[ ]:
 
@@ -36,7 +39,6 @@ cv = StratifiedKFold(n_splits= 5, shuffle= True, random_state= 42)
 # In[ ]:
 
 
-vectorizer = CountVectorizer()
 
 
 # **RANDOM FOREST CLASSIFIER**
@@ -46,8 +48,6 @@ vectorizer = CountVectorizer()
 
 rf_pipeline = Pipeline([
     ('vectorizer', CountVectorizer(
-        min_df=2,
-        max_df=0.95
     )),
     ('top_k', SelectKBest(chi2, k=1000)),
     ('rf', RandomForestClassifier(
@@ -62,7 +62,7 @@ rf_pipeline.fit(X_train, y_train)
 # In[17]:
 
 
-param_grid_rf = {
+param_rand_rf = {
     'vectorizer__min_df': [1, 2, 5],
     'vectorizer__ngram_range': [(1, 1), (1,2)],
     'top_k__k': [500, 1000, 'all'],
@@ -70,40 +70,30 @@ param_grid_rf = {
     'rf__n_estimators': [200, 500, 750],
     'rf__max_depth': [None, 20],
     'rf__min_samples_leaf': [1, 2],
-    'rf__max_features': ['sqrt']
+    'rf__max_features': ['sqrt', 'log2', 0.05, 0.1],
+    "vectorizer__stop_words": [None, STOPWORDS],
+    'vectorizer__min_df': [ 1,2,5]
 }
 
-grid_rf = GridSearchCV(
+rand_rf = RandomizedSearchCV(
     rf_pipeline,
-    param_grid_rf,
+    param_rand_rf,
+    n_iter= 60,
     cv=cv,
     scoring='accuracy',
-    n_jobs=-1
+    n_jobs=-1,
+    verbose= 1,
+     random_state = 42
 )
 
-grid_rf.fit(X_train, y_train)
+rand_rf.fit(X_train, y_train)
 
 
 # In[20]:
 
 
-print(grid_rf.best_params_)
-# {'rf__max_depth': 20, 
-# 'rf__max_features': 'sqrt', 
-# 'rf__min_samples_leaf': 1, 
-# 'rf__n_estimators': 500, 
-# 'top_k__k': 2000, 
-# 'vectorizer__min_df': 1, 
-# 'vectorizer__ngram_range': (1, 1)}
-
-#{'rf__max_depth': 20, 
-# 'rf__max_features': 'sqrt',
-#  'rf__min_samples_leaf': 1, 
-# 'rf__n_estimators': 500,
-#  'top_k__k': 2000,
-#  'vectorizer__min_df': 1, 
-# 'vectorizer__ngram_range': (1, 1)}
-best_rf = grid_rf.best_estimator_
+print(rand_rf.best_params_)
+best_rf = rand_rf.best_estimator_
 
 
 # In[21]:
@@ -128,6 +118,31 @@ print('-----')
 y_pred_rf_df = pd.DataFrame(y_pred_rf)
 y_pred_rf_df.to_csv("data/y_pred_rf.csv", index=False)
 
+res = pd.DataFrame(rand_rf.cv_results_)
+res["stopwords"] = res["param_vectorizer__stop_words"].apply(
+    lambda s: "kept" if s is None else "removed")
+res = res.drop(columns=["params", "param_vectorizer__stop_words"])
+res.to_csv("models/y_pred_rf_cv_results.csv", index=False)
+
+for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
+    m = clone(best_rf).set_params(vectorizer__stop_words=sw)
+    s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
+    print(label, s.mean().round(4), s.std().round(4), s.round(4))
+
+print(rand_rf.best_params_)
+
+# print(best_rf.named_steps['rf'].feature_importances_)
+
+joblib.dump(best_rf, 'models/rf_tree.joblib')
+vec = best_rf.named_steps['vectorizer']
+sel = best_rf.named_steps['top_k']
+imp = best_rf.named_steps['rf'].feature_importances_
+names = vec.get_feature_names_out()[sel.get_support()]
+
+top = np.argsort(imp)[::-1][:5]
+for n, v in zip(names[top], imp[top]):
+    print(f"{n}: {v:.4f}", "(stopword)" if n in STOPWORDS else "")
+
 
 # **GRADIENT BOOSTING CLASSIFIER**
 # 
@@ -147,13 +162,10 @@ gb_pipeline = Pipeline([
     ))
 ])
 
-gb_pipeline.fit(X_train, y_train)
-
-
 # In[28]:
 
 
-param_grid_gb = {
+param_rand_gb = {
     'vectorizer__min_df': [1, 2, 5],
     'vectorizer__ngram_range': [(1, 1), (1, 2)],
     'top_k__k': [500, 1000, 'all'],
@@ -162,35 +174,32 @@ param_grid_gb = {
     'gb__learning_rate': [0.05, 0.1],
     'gb__max_depth': [2, 3],
     'gb__min_samples_leaf': [1, 5],
-    'gb__subsample': [0.8, 1.0]
+    'gb__subsample': [0.8, 1.0],
+    'vectorizer__stop_words': [None, STOPWORDS],
+    'vectorizer__min_df': [ 1,2,5]
+    
 }
 
-grid_gb = GridSearchCV(
+rand_gb = RandomizedSearchCV(
     gb_pipeline,
-    param_grid_gb,
+    param_rand_gb,
+    n_iter=60,
     cv=cv,
     scoring='accuracy',
-    n_jobs=-1
+    n_jobs=-1,
+    verbose=1,
+    random_state= 42
 )
 
-grid_gb.fit(X_train, y_train)
+rand_gb.fit(X_train, y_train)
 
 
 # In[ ]:
 
 
-print(grid_gb.best_params_)
+print(rand_gb.best_params_)
 
-#{'gb__learning_rate': 0.1, 
-# 'gb__max_depth': 3, 
-# 'gb__min_samples_leaf': 5, 
-# 'gb__n_estimators': 200, 
-# 'gb__subsample': 0.8, 
-# 'top_k__k': 500, 
-# 'vectorizer__min_df': 5, 
-# 'vectorizer__ngram_range': (1, 1)}
-
-best_gb = grid_gb.best_estimator_
+best_gb = rand_gb.best_estimator_
 
 
 # In[30]:
@@ -212,6 +221,33 @@ print('precision: ', pre_gb)
 print('-----')
 # save y_pred_gb for stat test
 y_pred_gb_df = pd.DataFrame(y_pred_gb)
-y_pred_gb_df.to_csv("data/y_pred_gb.csv", index=False)
+y_pred_gb_df.to_csv("data/y_pred_gb_ct.csv", index=False)
 
 
+res = pd.DataFrame(rand_gb.cv_results_)
+res["stopwords"] = res["param_vectorizer__stop_words"].apply(
+    lambda s: "kept" if s is None else "removed")
+res = res.drop(columns=["params", "param_vectorizer__stop_words"])
+
+for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
+    m = clone(best_gb).set_params(vectorizer__stop_words=sw)
+    s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
+    print(label, s.mean().round(4), s.std().round(4), s.round(4))
+
+print(rand_gb.best_params_)
+
+res.to_csv("models/y_pred_gb_ct.csv", index=False)
+
+
+# print(best_gb.named_steps['gb'].feature_importances_)
+
+joblib.dump(best_gb, 'models/gb_tree.joblib')
+
+vec = best_gb.named_steps['vectorizer']
+sel = best_gb.named_steps['top_k']
+imp = best_gb.named_steps['gb'].feature_importances_
+names = vec.get_feature_names_out()[sel.get_support()]
+
+top = np.argsort(imp)[::-1][:5]
+for n, v in zip(names[top], imp[top]):
+    print(f"{n}: {v:.4f}", "(stopword)" if n in STOPWORDS else "")

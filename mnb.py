@@ -16,7 +16,8 @@ from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.feature_selection import SelectKBest, chi2
 from sklearn.metrics import f1_score, precision_score, accuracy_score, recall_score
 from sklearn.model_selection import cross_val_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.base import clone
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, RandomizedSearchCV
 nltk.download('stopwords')
 nltk.download('punkt')
 nltk.download('punkt_tab')
@@ -59,19 +60,15 @@ X_train.shape
 
 
 # BoW testing
-vectorizer = CountVectorizer()
-bows = vectorizer.fit_transform(X_train, y_train)
-
-feature_names = vectorizer.get_feature_names_out()
-print(feature_names)
+# vectorizer = CountVectorizer()
+# feature_names = vectorizer.get_feature_names_out()
+# print(feature_names)
 
 
 # In[7]:
 
 
 # Multinomial naive Bayes
-multi_nb = sklearn.naive_bayes.MultinomialNB()
-multi_nb.fit(bows, y_train)
 
 
 # In[8]:
@@ -86,11 +83,7 @@ multi_nb_pipeline = Pipeline(
 
 multi_nb_pipeline.fit(X_train, y_train)
 
-
 # In[9]:
-
-
-cross_val_score(multi_nb_pipeline, X_train, y_train, cv = 5)
 
 
 # In[10]:
@@ -102,7 +95,7 @@ multi_nb_pipeline[:-1].get_feature_names_out()
 # In[11]:
 
 
-param_grid = {
+param_rand = {
     "vectorizer__min_df": [1, 2, 5],
     "top_k__k": [50, 100, 250, 500, 1000, 2000, "all"],
     "mnb__alpha": [0.01, 0.1, 0.5, 1.0],
@@ -110,24 +103,26 @@ param_grid = {
 }
 
 
-grid_search = GridSearchCV(multi_nb_pipeline, param_grid, cv = cv, scoring = 'accuracy', n_jobs= -1)
+rand_search = RandomizedSearchCV(multi_nb_pipeline, param_rand, cv = cv, scoring = 'accuracy', n_jobs= -1, n_iter= 60, random_state= 42)
 
-grid_search.fit(X_train, y_train)
-print(grid_search.best_params_)
-print(grid_search.best_score_)  
+rand_search.fit(X_train, y_train)
+print('rand best params')
+print(rand_search.best_params_)
+print('rand search best score ')
+print(rand_search.best_score_)  
 
 
 
 # In[12]:
 
 
-grid_search.best_params_
+rand_search.best_params_
 
 
 # In[13]:
 
 
-best_mnb = grid_search.best_estimator_
+best_mnb = rand_search.best_estimator_
 # or this : final_mnb = mnb_pipeline.set_params(**grid_search.best_params_) to use the best parsms
 
 
@@ -157,24 +152,36 @@ y_pred_mnb_df.to_csv("data/y_pred_mnb.csv", index=False)
 # In[15]:
 
 
-grid_search.cv_results_
+rand_search.cv_results_
 
 
 # In[16]:
 
 
 # save best grid search
-res = pd.DataFrame(grid_search.cv_results_)
-res["param_vectorizer__stop_words"] = res["param_vectorizer__stop_words"].map(
-    lambda s: "none" if s is None else "nltk")
-res = res.drop(columns="params")   # also contains the full list
+res = pd.DataFrame(rand_search.cv_results_)
+res["stopwords"] = res["param_vectorizer__stop_words"].apply(
+    lambda s: "kept" if s is None else "removed")
+res = res.drop(columns="params")
+# print(res.groupby("stopwords")["mean_test_score"].max())
+
+
+for sw, label in [(None, 'kept'), (STOPWORDS, 'removed')]:
+    m = clone(best_mnb).set_params(vectorizer__stop_words = sw)
+    s = cross_val_score(m, X_train, y_train, cv = cv, n_jobs= -1)
+    
+    print(label, s.mean().round(4), s.std().round(4), s.round(4))
+
+print(rand_search.best_params_)
+
 res.to_csv("models/mnb_cv_results.csv", index=False)
+
 
 
 # In[17]:
 
 
-best_mnb[:-1].get_feature_names_out()   # 2k selected words
+best_mnb[:-1].get_feature_names_out() 
 
 
 
@@ -203,6 +210,8 @@ best_mnb = joblib.load('models/mnb.joblib')
 
 mnb   = best_mnb.named_steps['mnb']
 names = best_mnb[:-1].get_feature_names_out()
+vec = best_mnb.named_steps['vectorizer']
+
 
 log_ratio = mnb.feature_log_prob_[1] - mnb.feature_log_prob_[0]   # log P(w|1) / P(w|0)
 order = log_ratio.argsort()

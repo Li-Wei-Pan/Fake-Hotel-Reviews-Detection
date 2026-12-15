@@ -15,7 +15,8 @@ from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.feature_selection import SelectKBest, chi2
 from sklearn.metrics import f1_score, precision_score, accuracy_score, recall_score
 from sklearn.model_selection import cross_val_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, RandomizedSearchCV
+from sklearn.base import clone
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.linear_model import LogisticRegression
 nltk.download('stopwords')
@@ -55,15 +56,13 @@ vectorizer = CountVectorizer()
 
 
 lg_pipeline = Pipeline([
-    ('vectorizer', CountVectorizer(
-        min_df=2,
-        max_df=0.95
-    )),
+    ('vectorizer', CountVectorizer()),
 
     ('lg', LogisticRegression(
         l1_ratio = 1, 
         solver = 'liblinear',
         random_state=42,
+        
     ))
 ])
 
@@ -74,13 +73,16 @@ lg_pipeline.fit(X_train, y_train)
 
 
 param_grid_lg = {
-    'lg__C': [0.01, 0.1, 1, 10, 100],
-    'vectorizer__stop_words': [None, STOPWORDS]
+    'lg__C': np.logspace(-2, 2, 15),
+    'vectorizer__stop_words': [None, STOPWORDS],
+    'vectorizer__min_df': [1,2,5]
 }
 
-grid_lg = GridSearchCV(
+grid_lg = RandomizedSearchCV(
     lg_pipeline,
     param_grid_lg,
+    n_iter= 60,
+    random_state= 42,
     cv=cv,
     scoring='accuracy',
     n_jobs=-1
@@ -95,8 +97,8 @@ grid_lg.fit(X_train, y_train)
 print(grid_lg.best_params_)
 
 best_lg = grid_lg.best_estimator_
-
-
+print('best lg score')
+print(grid_lg.best_score_)
 # In[9]:
 
 
@@ -117,7 +119,7 @@ print('-----')
 
 # save y_pred_lr for stat test
 y_pred_lg_df = pd.DataFrame(y_pred_lg)
-y_pred_lg_df.to_csv("data/y_pred_lg_from_py.csv", index=False)
+y_pred_lg_df.to_csv("data/y_pred_lg.csv", index=False)
 
 
 # In[10]:
@@ -126,10 +128,23 @@ y_pred_lg_df.to_csv("data/y_pred_lg_from_py.csv", index=False)
 # show 5 features for each class
 
 res = pd.DataFrame(grid_lg.cv_results_)
-res["param_vectorizer__stop_words"] = res["param_vectorizer__stop_words"].map(
-    lambda s: "none" if s is None else "nltk")
-res = res.drop(columns="params")   # also contains the full list
-res.to_csv("models/lr_cv_results_from_py.csv", index=False)
+res["stopwords"] = res["param_vectorizer__stop_words"].apply(
+    lambda s: "kept" if s is None else "removed")
+# print(res.groupby("stopwords")["mean_test_score"].max())
+folds = [f"split{i}_test_score" for i in range(5)]
+best = res.loc[res.groupby("stopwords")["mean_test_score"].idxmax()]
+print(best[["stopwords", "mean_test_score", "std_test_score"] + folds])
+print('-----------')
+print(grid_lg.best_params_)
+
+for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
+    m = clone(best_lg).set_params(vectorizer__stop_words=sw)
+    s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
+    print(label, s.mean().round(4), s.std().round(4), s.round(4))
+
+
+
+res.to_csv("models/lr_cv_results.csv", index=False)
 
 
 # In[11]:
@@ -144,6 +159,10 @@ order = np.argsort(coefs)
 print("Toward class 1:", list(zip(names[order[-5:][::-1]], coefs[order[-5:][::-1]].round(3))))
 print("Toward class 0:", list(zip(names[order[:5]], coefs[order[:5]].round(3))))
 print("Non-zero coefficients:", np.count_nonzero(coefs), "of", len(coefs))
+
+nz = coefs != 0
+sw = [(w, round(c, 3)) for w, c in zip(names[nz], coefs[nz]) if w in STOPWORDS]
+print(len(sw), "of", nz.sum(), "non-zero features are stopwords:", sw)
 
 
 # In[12]:

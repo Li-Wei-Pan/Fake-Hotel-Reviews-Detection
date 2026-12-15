@@ -32,7 +32,7 @@ nltk.download('punkt_tab')
 
 
 total_df = pd.read_csv(r"data\all_data.csv")
-total_score_df = pd.read_csv('data/all_data_scores.csv', lineterminator = "\n")
+#total_score_df = pd.read_csv('data/all_data_scores.csv', lineterminator = "\n") #not using this
 cols_sentences = ['Upside_Review', 'Downside_Review']
 cols_score_sentences =['Upside_Review', 'Downside_Review', "text"]
 
@@ -141,6 +141,7 @@ X_test,  y_test  = test_df["Combined_Review"],  test_df["source"]
 sentiment_test = test_df["Sentiment"]  #for q3 only
 
 
+
 # In[14]:
 
 
@@ -227,6 +228,30 @@ plt.savefig("vocab_vs_mindf.pdf", bbox_inches="tight")
 
 # In[ ]:
 
+# load word rate per class
+train_df = pd.read_csv("train.csv")
+X_train, y_train = train_df["Combined_Review"], train_df["source"]
+
+tokens = X_train.str.lower().str.findall(r"\b\w\w+\b")
+n_words = tokens.str.len()
+print('n_words', n_words)
 
 
+words = ["the", "and", "we", "rooms", "service", "staff",
+         "limited", "variety", "cleaning", "told", "booked",
+         "desired", "notch", "underwhelming"]
 
+rows = {}
+for label, name in [(0, "human"), (1, "AI")]:
+    toks = tokens[y_train == label]
+    total = n_words[y_train == label].sum()
+    rows[name] = {w: toks.apply(lambda t: t.count(w)).sum() / total * 100
+                  for w in words}
+
+rates = pd.DataFrame(rows).round(2)
+rates["AI / human"] = (rates["AI"] / rates["human"]).round(2)
+print("Occurrences per 100 words:")
+print(rates)
+
+print("\nReview length (words):")
+print(n_words.groupby(y_train.map({0: "human", 1: "AI"})).describe().round(1))
