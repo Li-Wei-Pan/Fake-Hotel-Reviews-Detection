@@ -168,5 +168,8 @@ print(len(sw), "of", nz.sum(), "non-zero features are stopwords:", sw)
 # In[12]:
 
 
+print('amogh wants this')
+print(res['params'])
+
 joblib.dump(best_lg, 'models/lg_from_py.joblib')
 

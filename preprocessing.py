@@ -242,6 +242,8 @@ words = ["the", "and", "we", "rooms", "service", "staff",
          "desired", "notch", "underwhelming"]
 
 rows = {}
+
+
 for label, name in [(0, "human"), (1, "AI")]:
     toks = tokens[y_train == label]
     total = n_words[y_train == label].sum()
