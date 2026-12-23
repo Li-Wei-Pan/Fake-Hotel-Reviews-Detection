@@ -44,6 +44,9 @@ Place `all_data.csv` from
 [MichiganNLP/multilingual_reviews_deception](https://github.com/MichiganNLP/multilingual_reviews_deception)
 in the `data/` folder:
 
+mkdir data models        # macOS/Linux, Windows cmd
+mkdir data, models       # Windows PowerShell
+
 ```
 data/all_data.csv
 ```
@@ -79,7 +82,8 @@ The preprocessing step must run first, because all model scripts read `train.csv
 | `logistic__regression.py` | test metrics, top-5 features per class, `models/lg.joblib`, `models/lr_cv_results.csv`, `data/y_pred_lg.csv` | Model performance table, Q1, Q4 |
 | `classification_tree.py` | test metrics, top-5 features, `models/ct.joblib`, `models/ct_cv_results.csv`, `data/y_pred_ct.csv` | Model performance table, Q2, Q4 |
 | `tree_ensemble_models.py` | Model performance of random forest & gradient bossting, `data/y_pred_rf.csv` | Model performance table, Q2, Q3, Q4 |
-| `q1_stat.py` | McNemar 2×2 tables and p-values | Q1 and Q2 statistical tests(replace it with models accordingly) |
+| `q1_stat.py` | McNemar 2×2 tables, p-values |  
+| `q2_stat.py` | McNemar 2×2 tables, p-values, NEG/POS table COVERS Q2 AND Q3| 
 
 The cross-validation results (`models/*_cv_results.csv`) contain the full
 hyperparameter grids and are reported in the appendix.
@@ -104,6 +108,7 @@ hyperparameter grids and are reported in the appendix.
 ├── classification_tree.py
 ├── tree_ensemble_models.py
 ├── q1_stat.py
+├── q2_stat.py
 ├── pyproject.toml
 ├── uv.lock
 ├── requirements.txt

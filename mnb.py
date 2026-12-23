@@ -47,7 +47,7 @@ sentiment_test = test_df["Sentiment"]  #for q3 only
 cv = StratifiedKFold(n_splits= 5, shuffle= True, random_state= 42)
 
 # save X_train
-X_train.to_csv("data/X_train.csv", index = False)
+# X_train.to_csv("data/X_train.csv", index = False)
 
 
 # In[5]:

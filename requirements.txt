@@ -93,6 +93,8 @@ flask-cors==6.0.5
     # via mlflow
 fonttools==4.66.1
     # via matplotlib
+formulaic==1.2.2
+    # via statsmodels
 frozenlist==1.8.0
     # via
     #   aiohttp
@@ -124,6 +126,8 @@ idna==3.20
     #   yarl
 importlib-metadata==9.0.1
     # via mlflow-skinny
+interface-meta==2.0.1
+    # via formulaic
 ipykernel==7.4.0
     # via assignment1
 ipython==9.17.1
@@ -193,7 +197,9 @@ multidict==6.9.1
     #   aiohttp
     #   yarl
 narwhals==2.26.0
-    # via scikit-learn
+    # via
+    #   formulaic
+    #   scikit-learn
 nbclient==0.11.0
     # via nbconvert
 nbconvert==7.17.2
@@ -209,12 +215,15 @@ numpy==2.5.3
     # via
     #   assignment1
     #   contourpy
+    #   formulaic
     #   matplotlib
     #   mlflow
     #   pandas
+    #   patsy
     #   scikit-learn
     #   scipy
     #   skops
+    #   statsmodels
 opentelemetry-api==1.45.1
     # via
     #   fastapi
@@ -239,15 +248,21 @@ packaging==26.3
     #   mlflow-skinny
     #   mlflow-tracing
     #   nbconvert
+    #   patsy
     #   skops
+    #   statsmodels
 pandas==3.0.6
     # via
     #   assignment1
+    #   formulaic
     #   mlflow
+    #   statsmodels
 pandocfilters==1.5.1
     # via nbconvert
 parso==0.8.7
     # via jedi
+patsy==1.0.3
+    # via statsmodels
 pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
     # via ipython
 pillow==12.3.0
@@ -336,9 +351,11 @@ scikit-learn==1.9.1
     #   skops
 scipy==1.18.1
     # via
+    #   formulaic
     #   mlflow
     #   scikit-learn
     #   skops
+    #   statsmodels
 six==1.17.0
     # via python-dateutil
 skops==0.16.0
@@ -359,6 +376,8 @@ starlette==1.7.0
     # via
     #   fastapi
     #   mlflow-skinny
+statsmodels==0.15.0
+    # via assignment1
 threadpoolctl==3.7.0
     # via scikit-learn
 tinycss2==1.5.1
@@ -387,6 +406,7 @@ typing-extensions==4.16.0
     #   anyio
     #   beautifulsoup4
     #   fastapi
+    #   formulaic
     #   graphene
     #   jupyter-client
     #   mlflow-skinny
@@ -426,6 +446,8 @@ werkzeug==3.1.9
     # via
     #   flask
     #   flask-cors
+wrapt==2.5.2
+    # via formulaic
 yarl==1.25.1
     # via aiohttp
 zipp==4.1.1

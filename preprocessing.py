@@ -31,7 +31,7 @@ nltk.download('punkt_tab')
 # In[4]:
 
 
-total_df = pd.read_csv(r"data\all_data.csv")
+total_df = pd.read_csv("data/all_data.csv")
 #total_score_df = pd.read_csv('data/all_data_scores.csv', lineterminator = "\n") #not using this
 cols_sentences = ['Upside_Review', 'Downside_Review']
 cols_score_sentences =['Upside_Review', 'Downside_Review', "text"]
@@ -198,7 +198,7 @@ plt.savefig("Review_length.pdf", bbox_inches = 'tight')
 
 
 # load X_train for vocab vs min_df
-X_train = pd.read_csv('data/X_train.csv')
+# X_train = pd.read_csv('data/X_train.csv')
 X_train_cr = X_train['Combined_Review']
 
 print(len(X_train))
