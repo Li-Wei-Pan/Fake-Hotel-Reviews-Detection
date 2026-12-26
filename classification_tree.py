@@ -129,7 +129,7 @@ res = res.drop(columns=["params", "param_vectorizer__stop_words"])
 
 
 
-pd.DataFrame(y_pred_ct).to_csv("data/ct_cv.csv", index=False)
+pd.DataFrame(y_pred_ct).to_csv("data/y_pred_ct.csv", index=False)
 
 
 vec = best_ct.named_steps['vectorizer']

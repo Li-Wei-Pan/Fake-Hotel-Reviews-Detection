@@ -200,7 +200,7 @@ rand_gb.fit(X_train, y_train)
 # In[ ]:
 
 
-# print(rand_gb.best_params_)
+print(rand_gb.best_params_)
 
 best_gb = rand_gb.best_estimator_
 
@@ -237,7 +237,7 @@ for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
     s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
     print(label, s.mean().round(4), s.std().round(4), s.round(4))
 
-# print(rand_gb.best_params_)
+print(rand_gb.best_params_)
 
 res.to_csv("models/gb_ct_cv.csv", index=False)
 

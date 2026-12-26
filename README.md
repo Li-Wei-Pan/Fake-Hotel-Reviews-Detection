@@ -16,7 +16,7 @@ All package versions are pinned in `pyproject.toml` and `uv.lock`. A `requiremen
 is also included for use with plain `pip`.
 
 Main libraries: `numpy`, `pandas`, `scikit-learn`, `nltk`, `regex`, `scipy`,
-`matplotlib`, `joblib`, ' `statsmodels`'.
+`matplotlib`, `joblib`, `statsmodels`.
 
 ## Setup
 
@@ -40,15 +40,15 @@ The NLTK English stop-word list is downloaded automatically the first time a scr
 
 ## Data
 
-Place `all_data.csv` from
-[MichiganNLP/multilingual_reviews_deception](https://github.com/MichiganNLP/multilingual_reviews_deception)
-in the `data/` folder:
+The dataset is included as `data/all_data.csv`. It comes from
+[MichiganNLP/multilingual_reviews_deception](https://github.com/MichiganNLP/multilingual_reviews_deception).
 
+The scripts write to the `data/` and `models/` folders, which are also included. If either
+folder is missing, create it from the project root:
+
+```bash
 mkdir data models        # macOS/Linux, Windows cmd
 mkdir data, models       # Windows PowerShell
-
-```
-data/all_data.csv
 ```
 
 ## How to run
@@ -68,6 +68,7 @@ uv run python tree_ensemble_models.py
 
 # 3. Statistical tests 
 uv run python q1_stat.py
+uv run python q2_stat.py
 ```
 
 The preprocessing step must run first, because all model scripts read `train.csv` and
@@ -79,14 +80,16 @@ The preprocessing step must run first, because all model scripts read `train.csv
 |---|---|---|
 | `preprocessing.py` | `train.csv`, `test.csv`, review-length and vocabulary figures | Data and Preprocessing sections, Figures 1–2 |
 | `mnb.py` | test metrics, top-5 features per class, `models/mnb.joblib`, `models/mnb_cv_results.csv`, `data/y_pred_mnb.csv` | Model performance table, Q1, Q4 |
-| `logistic__regression.py` | test metrics, top-5 features per class, `models/lg.joblib`, `models/lr_cv_results.csv`, `data/y_pred_lg.csv` | Model performance table, Q1, Q4 |
-| `classification_tree.py` | test metrics, top-5 features, `models/ct.joblib`, `models/ct_cv_results.csv`, `data/y_pred_ct.csv` | Model performance table, Q2, Q4 |
-| `tree_ensemble_models.py` | Model performance of random forest & gradient bossting, `data/y_pred_rf.csv` | Model performance table, Q2, Q3, Q4 |
-| `q1_stat.py` | McNemar 2×2 tables, p-values |  
-| `q2_stat.py` | McNemar 2×2 tables, p-values, NEG/POS table COVERS Q2 AND Q3| 
+| `logistic__regression.py` | test metrics, top-5 features per class, `models/lg_from_py.joblib`, `models/lr_cv_results.csv`, `data/y_pred_lg.csv` | Model performance table, Q1, Q4 |
+| `classification_tree.py` | test metrics, top-5 features, `models/ct.joblib`, `models/cf.csv`, `data/y_pred_ct.csv` | Model performance table, Q2, Q4 |
+| `tree_ensemble_models.py` | test metrics and top-5 features for random forest and gradient boosting, `models/rf_tree.joblib`, `models/gb_tree.joblib`, `models/rf_cv_results.csv`, `models/gb_ct_cv.csv`, `data/y_pred_rf.csv`, `data/y_pred_gb_ct.csv` | Model performance table, Q2, Q3, Q4 |
+| `q1_stat.py` | McNemar 2×2 table and p-value for naive Bayes vs logistic regression | Q1 |
+| `q2_stat.py` | McNemar 2×2 tables and p-values for the tree vs each ensemble; random forest results for positive vs negative reviews with a chi-squared test | Q2, Q3 |
 
-The cross-validation results (`models/*_cv_results.csv`) contain the full
-hyperparameter grids and are reported in the appendix.
+The cross-validation results contain all 60 sampled configurations per model. The search spaces
+and selected settings are reported in the appendix. The files are `models/mnb_cv_results.csv`,
+`models/lr_cv_results.csv`, `models/cf.csv` (classification tree), `models/rf_cv_results.csv`
+and `models/gb_ct_cv.csv` (gradient boosting).
 
 ## Reproducibility
 
@@ -100,8 +103,9 @@ hyperparameter grids and are reported in the appendix.
 ```
 .
 ├── data/
-│   └── all_data.csv          # input data (not included, see "Data")
+│   └── all_data.csv          # input data (see "Data")
 ├── models/                   # saved models and CV results (created by the scripts)
+├── notebooks/                # original exploration, not needed to reproduce the results
 ├── preprocessing.py
 ├── mnb.py
 ├── logistic__regression.py
