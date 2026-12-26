@@ -16,7 +16,7 @@ All package versions are pinned in `pyproject.toml` and `uv.lock`. A `requiremen
 is also included for use with plain `pip`.
 
 Main libraries: `numpy`, `pandas`, `scikit-learn`, `nltk`, `regex`, `scipy`,
-`matplotlib`, `joblib`.
+`matplotlib`, `joblib`, ' `statsmodels`'.
 
 ## Setup
 

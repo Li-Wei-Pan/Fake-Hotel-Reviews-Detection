@@ -11,14 +11,17 @@ import joblib
 from sklearn.pipeline import Pipeline
 from nltk.corpus import stopwords
 from sklearn.base import clone
-
+import nltk
+from nltk.corpus import stopwords
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.feature_selection import SelectKBest, chi2
 from sklearn.metrics import f1_score, precision_score, accuracy_score, recall_score
 from sklearn.model_selection import cross_val_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, RandomizedSearchCV
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
-
+nltk.download('stopwords')
+nltk.download('punkt')
+nltk.download('punkt_tab')
 
 # In[2]:
 
@@ -122,7 +125,7 @@ res = pd.DataFrame(rand_rf.cv_results_)
 res["stopwords"] = res["param_vectorizer__stop_words"].apply(
     lambda s: "kept" if s is None else "removed")
 res = res.drop(columns=["params", "param_vectorizer__stop_words"])
-res.to_csv("models/y_pred_rf_cv_results.csv", index=False)
+res.to_csv("models/rf_cv_results.csv", index=False)
 
 for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
     m = clone(best_rf).set_params(vectorizer__stop_words=sw)
@@ -197,7 +200,7 @@ rand_gb.fit(X_train, y_train)
 # In[ ]:
 
 
-print(rand_gb.best_params_)
+# print(rand_gb.best_params_)
 
 best_gb = rand_gb.best_estimator_
 
@@ -234,9 +237,9 @@ for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
     s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
     print(label, s.mean().round(4), s.std().round(4), s.round(4))
 
-print(rand_gb.best_params_)
+# print(rand_gb.best_params_)
 
-res.to_csv("models/y_pred_gb_ct.csv", index=False)
+res.to_csv("models/gb_ct_cv.csv", index=False)
 
 
 # print(best_gb.named_steps['gb'].feature_importances_)

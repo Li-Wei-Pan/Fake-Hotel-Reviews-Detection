@@ -199,7 +199,7 @@ plt.savefig("Review_length.pdf", bbox_inches = 'tight')
 
 # load X_train for vocab vs min_df
 # X_train = pd.read_csv('data/X_train.csv')
-X_train_cr = X_train['Combined_Review']
+X_train_cr = X_train
 
 print(len(X_train))
 print(type(X_train))

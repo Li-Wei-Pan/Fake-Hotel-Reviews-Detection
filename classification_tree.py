@@ -127,14 +127,9 @@ res["stopwords"] = res["param_vectorizer__stop_words"].apply(
     lambda s: "kept" if s is None else "removed")
 res = res.drop(columns=["params", "param_vectorizer__stop_words"])
 
-for sw, label in [(None, "kept"), (STOPWORDS, "removed")]:
-    m = clone(best_ct).set_params(vectorizer__stop_words=sw)
-    s = cross_val_score(m, X_train, y_train, cv=cv, n_jobs=-1)
-    print(label, s.mean().round(4), s.std().round(4), s.round(4))
 
-print(rand_ct.best_params_)
 
-pd.DataFrame(y_pred_ct).to_csv("data/y_pred_ct.csv", index=False)
+pd.DataFrame(y_pred_ct).to_csv("data/ct_cv.csv", index=False)
 
 
 vec = best_ct.named_steps['vectorizer']
